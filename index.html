@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b2c">
+<meta name="robots" content="noindex">
+<title>Sistem Checkpoint</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--g:#123b2c;--g2:#1d6b4c;--bg:#f3f5f1;--ink:#17211c;--mut:#5b6961;--ln:#d5dcd5}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:18px;margin:0}#ready{font-size:13px;padding:4px 10px;border-radius:99px;background:#7a4a00;white-space:nowrap}#ready.on{background:#2b8a62}
+main{max-width:640px;margin:auto;padding:16px}
+h2{font-size:18px;margin:26px 0 8px}h2:first-child{margin-top:0}p{margin:6px 0 10px;color:var(--mut)}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:12px;border:1px solid #9caaa1;border-radius:8px;background:#fff;color:inherit}
+textarea{min-height:150px}
+button,.file{font:inherit;font-weight:600;min-height:48px;padding:11px 16px;border-radius:8px;border:1px solid var(--g2);background:#fff;color:var(--g);cursor:pointer;display:block;width:100%;text-align:center;margin:10px 0}
+.file input{display:none}button.main{background:var(--g2);color:#fff}button.red{border-color:#a32020;color:#a32020}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cam{display:none;margin:0 -16px;background:#000;position:relative}#cam.on{display:block}
+#video{width:100%;max-height:46vh;object-fit:cover;display:block}
+#cam:after{content:"";position:absolute;inset:50% auto auto 50%;width:180px;height:180px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:14px}
+.result{padding:16px;border-radius:10px;margin:12px 0;background:#e3e8e2;min-height:88px}
+.result b{display:block;font-size:23px;line-height:1.2}.result span{display:block;margin-top:4px}
+.ok{background:#176b42;color:#fff}.dup{background:#ffd461;color:#332400}.bad{background:#a81f1f;color:#fff}
+#manual{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}#manual button{width:auto}
+ul,ol{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)}
+li span{flex:1;min-width:0}li small{display:block;color:var(--mut);font-size:14px}li time{text-align:right;font-variant-numeric:tabular-nums}
+li button{width:auto;margin:0;min-height:44px;padding:6px 10px;font-size:14px}.empty{color:var(--mut)}.pos{width:28px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums div{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;font-size:14px}
+.nums b{display:block;font-size:30px;line-height:1.1}.nums .hot{background:#fff0c9;border-color:#dba520}
+.bar{display:grid;grid-template-columns:84px 1fr 40px;gap:10px;align-items:center;padding:5px 0}.bar span{overflow-wrap:anywhere}.bar i{height:12px;background:#dde4dd;border-radius:6px;overflow:hidden}.bar u{display:block;height:100%;background:var(--g2)}.bar b{text-align:right}
+details{margin-top:18px}summary{font-weight:600;padding:10px 0;cursor:pointer}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;margin:0;min-height:60px;color:var(--mut)}nav button[aria-current=true]{color:var(--g);box-shadow:inset 0 4px var(--g2)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));background:#17211c;color:#fff;padding:14px;border-radius:10px;display:none}#toast.on{display:block}
+#print{display:none}
+@media print{@page{size:A4 landscape;margin:8mm}body{background:#fff;padding:0}header,main,nav,#toast{display:none!important}#print{display:block}
+.band{width:250mm;height:25mm;border:.3mm dashed #888;display:flex;align-items:center;gap:6mm;padding-left:35mm;break-inside:avoid;margin-bottom:1.5mm;color:#000}
+.band svg{width:23mm;height:23mm;flex:none}.band strong{font-size:30pt;white-space:nowrap}.band div{font-size:10pt;line-height:1.2;max-height:23mm;overflow:hidden}}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span id="ready">Belum sedia offline</span></header>
+<main>
+<section id="t-scan" hidden>
+  <div class="two"><div><label for="cpSel">Checkpoint</label><select id="cpSel"></select></div><div><label for="guru">Nama guru</label><input id="guru" autocomplete="off"></div></div>
+  <button id="camBtn" class="main">Buka kamera</button>
+  <div id="cam"><video id="video" playsinline muted></video></div>
+  <div id="result" class="result" role="status"><b>Sedia untuk scan</b><span>Halakan kamera pada QR wristband.</span></div>
+  <form id="manual"><input id="no" placeholder="QR rosak? Taip nombor, cth. 27" autocomplete="off" aria-label="Nombor pelajar"><button>Rekod</button></form>
+  <h2><span id="count">0</span> daripada <span id="total">0</span> pelajar direkod di sini</h2>
+  <ul id="recent"></ul>
+  <button id="send" class="main">Hantar rekod ke pusat</button>
+  <p>Tiada internet pun boleh: guna Quick Share antara Android, atau AirDrop antara iPhone.</p>
+</section>
+<section id="t-pusat" hidden>
+  <div class="nums"><div class="hot"><b id="nLuar">0</b>Belum tamat</div><div><b id="nTamat">0</b>Sudah tamat</div><div><b id="nTiada">0</b>Tiada scan</div></div>
+  <label class="file">Masukkan rekod daripada telefon checkpoint<input type="file" class="imp" multiple accept=".txt,.json,text/plain"></label>
+  <p>Angka di sini hanya setakat rekod yang sudah dimasukkan ke telefon ini.</p>
+  <h2>Jumlah ikut checkpoint</h2><div id="cpBars"></div>
+  <h2>Belum tamat</h2><input id="cari" placeholder="Cari nama, nombor atau kelas" aria-label="Cari pelajar"><ul id="luar"></ul>
+  <details><summary>Tiada scan langsung</summary><ul id="tiada"></ul></details>
+  <h2>Masa terpantas</h2><p><span id="kiraT"></span> Hanya pelajar yang lengkap semua checkpoint.</p>
+  <select id="jt" aria-label="Kategori"></select><ol id="rank"></ol>
+  <button id="csv" class="main">Muat turun laporan (buka dalam Excel)</button>
+</section>
+<section id="t-setup" hidden>
+  <h2>Guru checkpoint</h2><p>Buka fail acara.txt yang admin hantar. Itu saja yang perlu dibuat.</p>
+  <label class="file">Buka fail acara<input type="file" class="imp" accept=".txt,.json,text/plain"></label>
+  <h2>Admin: acara</h2>
+  <label for="acara">Nama acara</label><input id="acara">
+  <label for="cps">Checkpoint, satu setiap baris</label><textarea id="cps"></textarea>
+  <p>Baris pertama ialah tempat mula, baris terakhir tempat tamat.</p>
+  <label for="kira">Masa bonus dikira dari mula hingga</label><select id="kira"></select>
+  <button id="saveS">Simpan checkpoint</button>
+  <h2>Admin: <span id="nP">0</span> pelajar</h2>
+  <p>Salin tiga lajur daripada Excel (Nama, Kelas, Jantina) dan tampal di sini.</p>
+  <textarea id="paste" aria-label="Senarai pelajar" placeholder="Nama	Kelas	Jantina"></textarea>
+  <label class="file">Atau pilih fail CSV<input id="csvIn" type="file" accept=".csv,text/csv,text/plain"></label>
+  <button id="loadP" class="main">Muatkan senarai</button>
+  <button id="printB">Cetak wristband</button>
+  <button id="share">Hantar fail acara kepada guru</button>
+  <h2>Selepas ujian</h2><button id="wipe" class="red">Padam semua rekod scan</button>
+</section>
+</main>
+<nav><button data-t="scan">Scan</button><button data-t="pusat">Pusat</button><button data-t="setup">Persediaan</button></nav>
+<div id="toast" role="alert"></div><div id="print"></div>
+<script src="jsQR.js"></script><script src="qrcode.js"></script><script src="app.js"></script>
+</body>
+</html>
